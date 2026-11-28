@@ -50,12 +50,12 @@ public:
 private:
     explicit VulkanTexture(std::shared_ptr<const VulkanDevice> device,
         std::function<void(uint32_t, uint32_t, uint32_t)> destructCallback, const MemoryAllocation& allocation,
-        vk::raii::Image image = nullptr)
+        std::shared_ptr<vk::raii::Image> image = nullptr)
         : destructCallback(std::move(destructCallback)), image(std::move(image)), device(std::move(device)),
         poolIdx(allocation.poolIndex), nodeIdx(allocation.nodeIndex), memoryType(allocation.memoryType) {}
 
     std::function<void(uint32_t, uint32_t, uint32_t)> destructCallback;
-    vk::raii::Image image = nullptr;
+    std::shared_ptr<vk::raii::Image> image = nullptr;
     std::shared_ptr<const VulkanDevice> device;
 
     const uint32_t poolIdx, nodeIdx, memoryType;

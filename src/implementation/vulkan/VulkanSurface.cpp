@@ -193,7 +193,7 @@ VulkanSurface::ContextResult VulkanSurface::begin() {
         .renderFinishedSemaphore = renderFinishedSemaphores[frameIndex]});
 }
 
-std::optional<VulkanError> VulkanSurface::end(const VulkanQueue &queue) {
+std::optional<VulkanError> VulkanSurface::present() {
     const vk::PresentInfoKHR info {
         .waitSemaphoreCount = 1,
         .pWaitSemaphores = &**renderFinishedSemaphores[frameIndex],
@@ -202,7 +202,7 @@ std::optional<VulkanError> VulkanSurface::end(const VulkanQueue &queue) {
         .pImageIndices = &imageIndex
     };
 
-    const auto result = queue.getQueue().presentKHR(info);
+    const auto result = queue->getQueue().presentKHR(info);
     if (result == vk::Result::eSuboptimalKHR || result == vk::Result::eErrorOutOfDateKHR) {
         return VulkanError::SwapChainOutOfDate;
     }
@@ -213,5 +213,4 @@ std::optional<VulkanError> VulkanSurface::end(const VulkanQueue &queue) {
     frameIndex = (frameIndex + 1) % maxFramesInFlight;
     return std::nullopt;
 }
-
 }

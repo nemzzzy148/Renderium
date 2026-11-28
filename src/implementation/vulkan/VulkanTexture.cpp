@@ -19,7 +19,7 @@ VulkanTexture::TextureViewResult VulkanTexture::createView(const renderium::Text
     }
 
     const vk::ImageViewCreateInfo viewInfo {
-        .image = image,
+        .image = *image,
         .viewType = VulkanConversion::mapTextureViewDimension(descriptor.dimension),
         .format = VulkanConversion::mapTextureFormat(descriptor.format),
         .subresourceRange =
