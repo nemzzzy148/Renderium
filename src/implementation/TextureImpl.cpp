@@ -82,6 +82,7 @@ bool validateTextureDescriptor(Process& process, const renderium::TextureDescrip
 template<typename Api>
 std::unique_ptr<renderium::TextureView::Impl> TextureResource<Api>::createView(
     const renderium::TextureViewDescriptor &descriptor) {
+    std::printf("Backend Create view works!");
     ITexture* texture = deviceState->textures.get(id.handle, id.version);
     if (!texture) return nullptr;
     return texture->createView(descriptor);
@@ -93,7 +94,9 @@ std::unique_ptr<renderium::TextureView::Impl>  TextureImpl<Api>::createView(cons
     if (!deviceState) return nullptr;
 
     auto process = Process(deviceState->errorState);
+    std::printf("Stored texture works!");
     auto result = texture.createView(descriptor);
+    std::printf("Internal creation worked!");
     if (!result.isOk()) {
         process.report(Api::toError(result.unwrapError()));
         return nullptr;

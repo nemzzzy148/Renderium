@@ -99,16 +99,12 @@ struct TextureViewDescriptor {
     uint32_t arrayLayerCount = 1;
 };
 
-namespace detail {
-class TextureResource;
-}
-
 class TextureView {
     struct Impl {
         ~Impl() = default;
     };
     explicit TextureView(std::unique_ptr<Impl> impl, std::shared_ptr<detail::TextureResource> textureResource)
-        : impl(std::move(impl)), textureResource(std::move(textureResource)) {}
+        : textureResource(std::move(textureResource)), impl(std::move(impl)) {}
     std::shared_ptr<detail::TextureResource> textureResource;
     std::unique_ptr<Impl> impl;
 

@@ -57,10 +57,12 @@ public:
     using Texture = Api::Texture;
     std::unique_ptr<renderium::TextureView::Impl> createView(const renderium::TextureViewDescriptor &descriptor) override;
 private:
-    explicit TextureImpl(Texture texture, std::weak_ptr<DeviceState<Api>> weakDeviceState)
-        : texture(std::move(texture)), weakDeviceState(std::move(weakDeviceState)) {}
+    explicit TextureImpl(Texture texture, std::weak_ptr<DeviceState<Api>> weakDeviceState,
+        std::shared_ptr<SurfaceImpl<Api>> surface = nullptr) : texture(std::move(texture)),
+        weakDeviceState(std::move(weakDeviceState)), surface(std::move(surface)) {}
     Texture texture;
     std::weak_ptr<DeviceState<Api>> weakDeviceState;
+    std::shared_ptr<SurfaceImpl<Api>> surface = nullptr;
 
     friend class DeviceImpl<Api>;
     friend class SurfaceImpl<Api>;

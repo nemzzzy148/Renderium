@@ -89,7 +89,6 @@ VulkanDevice::DeviceResult VulkanDevice::create(std::shared_ptr<VulkanInstance> 
         return DeviceResult::err(timelineResult.unwrapError());
     }
 
-
     return DeviceResult::ok(VulkanDevice(
         std::move(instance), std::move(physicalDevice),
         std::make_unique<vk::raii::Device>(std::move(device)),
@@ -158,27 +157,40 @@ VulkanDevice::TextureResult VulkanDevice::createTexture(const renderium::Texture
         .sharingMode = vk::SharingMode::eExclusive
     };
 
-    auto [result, image] = device->createImage(imageInfo);
-    if (result != vk::Result::eSuccess) {
+    VkImage image;
+    auto result = vkCreateImage(**device, imageInfo, nullptr, &image);
+    if (result != VK_SUCCESS) {
         return TextureResult::err(VulkanError::ImageCreationFailed);
     }
 
-    auto [size, alignment, memoryTypeBits] = image.getMemoryRequirements();
+    VkMemoryRequirements req;
+    vkGetImageMemoryRequirements(**device, image, &req);
 
     // device memory for the image
-    const auto allocation = memoryManager.textureAllocation(alignment, size,
-        memoryTypeBits, VulkanTexture::memoryProperties);
+    const auto allocation = memoryManager.textureAllocation(req.alignment, req.size,
+        req.memoryTypeBits, VulkanTexture::memoryProperties);
     if (!allocation.valid) {
         return TextureResult::err(allocation.error);
+    }
+
+    const vk::raii::DeviceMemory* memory =
+        memoryManager.getTextureMemory(allocation.poolIndex, allocation.nodeIndex, allocation.memoryType);
+    if (memory == nullptr) {
+        return TextureResult::err(VulkanError::UnhandledException);
+    }
+
+    if (vkBindImageMemory(**device, image, **memory, allocation.offset) != VK_SUCCESS) {
+        return TextureResult::err(VulkanError::ImageBindingToMemoryFailed);
     }
 
     return TextureResult::ok(VulkanTexture(shared_from_this(),
     [this](const uint32_t poolIdx, const uint32_t nodeIdx, const uint32_t memoryType) {
         memoryManager.freeTexture(poolIdx, nodeIdx, memoryType); // destructor callback
-    }, allocation, std::move(image)));
+    }, allocation, image));
 }
 
-VulkanDevice::VulkanTimelineSemaphore::TimelineResult VulkanDevice::VulkanTimelineSemaphore::create(vk::raii::Device& device) {
+VulkanDevice::VulkanTimelineSemaphore::TimelineResult VulkanDevice::VulkanTimelineSemaphore::create(
+        const vk::raii::Device& device) {
     constexpr vk::SemaphoreTypeCreateInfo timelineCreateInfo {
         .semaphoreType = vk::SemaphoreType::eTimeline,
         .initialValue = 0
@@ -245,8 +257,18 @@ void VulkanDevice::MemoryManager::freeTexture(const uint32_t poolIndex, const ui
     textureHeaps[memoryType].tlsf.free(poolIndex, nodeIndex);
 }
 
+const vk::raii::DeviceMemory * VulkanDevice::MemoryManager::getTextureMemory(const uint32_t poolIdx, const uint32_t nodeIdx,
+    const uint32_t memoryType) {
+    return getDeviceMemory(bufferHeaps[memoryType], poolIdx, nodeIdx);
+}
+
+const vk::raii::DeviceMemory * VulkanDevice::MemoryManager::getBufferMemory(const uint32_t poolIdx, const uint32_t nodeIdx,
+    const uint32_t memoryType) {
+    return getDeviceMemory(textureHeaps[memoryType], poolIdx, nodeIdx);
+}
+
 std::optional<uint32_t> VulkanDevice::MemoryManager::findMemoryType(const uint32_t typeFilter,
-    const vk::MemoryPropertyFlags properties) const {
+                                                                    const vk::MemoryPropertyFlags properties) const {
     const vk::PhysicalDeviceMemoryProperties memoryProperties = physicalDevice.getMemoryProperties();
 
     for (uint32_t i = 0; i < memoryProperties.memoryTypeCount; i++) {
@@ -304,10 +326,18 @@ MemoryAllocation VulkanDevice::MemoryManager::allocate(Heap &heap, const uint32_
         memory.insert_or_assign(
             {poolIdx, fitAllocation.nodeIndex}, std::move(allocationResult.unwrap()));
 
-        return {poolIdx, fitAllocation.nodeIndex, memoryType, true};
+        return {poolIdx, fitAllocation.nodeIndex, memoryType, true,
+            fitAllocation.offset};
     }
 
-    return {allocation.poolIndex, allocation.nodeIndex, memoryType, true};
+    return {allocation.poolIndex, allocation.nodeIndex, memoryType, true,
+        allocation.offset};
+}
+
+const vk::raii::DeviceMemory * VulkanDevice::MemoryManager::getDeviceMemory(const Heap &heap, uint32_t poolIdx,
+    uint32_t nodeIdx) {
+    if (!heap.memory.contains({poolIdx, nodeIdx})) return nullptr;
+    return &heap.memory.at({poolIdx, nodeIdx});
 }
 
 VulkanDevice::CommandBufferResult VulkanDevice::createCommandBuffer() {

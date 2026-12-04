@@ -42,13 +42,15 @@ struct MemoryAllocation {
     uint32_t poolIndex = 0;
     uint32_t nodeIndex = 0;
     uint32_t memoryType = 0; // Warning: this is a valid memory type
+    uint64_t offset = 0; // the offset in the allocated heap(like a memory address)
     bool valid = false;
     VulkanError error = VulkanError::UnhandledException; // default value
 
     explicit MemoryAllocation(const VulkanError error) : error(error) {}
     MemoryAllocation() = default;
-    MemoryAllocation(const uint64_t size, const uint32_t poolIndex, const uint32_t nodeIndex, const uint32_t memoryType)
-        : size(size), poolIndex(poolIndex), nodeIndex(nodeIndex), memoryType(memoryType), valid(true) {}
+    MemoryAllocation(const uint64_t size, const uint32_t poolIndex, const uint32_t nodeIndex, const uint32_t memoryType,
+        const uint64_t offset)
+        : size(size), poolIndex(poolIndex), nodeIndex(nodeIndex), memoryType(memoryType), offset(offset), valid(true) {}
 };
 
 class VulkanDevice : public std::enable_shared_from_this<VulkanDevice> {
@@ -91,7 +93,7 @@ private:
     class VulkanTimelineSemaphore : public IVulkanTimeline {
     public:
         using TimelineResult = renderium::Result<std::unique_ptr<VulkanTimelineSemaphore>, VulkanError>;
-        static TimelineResult create(vk::raii::Device& device);
+        static TimelineResult create(const vk::raii::Device& device);
 
         using ValueResult = renderium::Result<uint64_t, VulkanError>;
         ValueResult getValue() override;
@@ -126,6 +128,9 @@ private:
         void freeBuffer(uint32_t poolIndex, uint32_t nodeIndex, uint32_t memoryType);
         void freeTexture(uint32_t poolIndex, uint32_t nodeIndex, uint32_t memoryType);
 
+        [[nodiscard]] const vk::raii::DeviceMemory* getTextureMemory(uint32_t poolIdx, uint32_t nodeIdx, uint32_t memoryType);
+        [[nodiscard]] const vk::raii::DeviceMemory* getBufferMemory(uint32_t poolIdx, uint32_t nodeIdx, uint32_t memoryType);
+
         static constexpr uint64_t DEFAULT_SIZE = 1<<24;
     private:
         [[nodiscard]] std::optional<uint32_t> findMemoryType(uint32_t typeFilter, vk::MemoryPropertyFlags properties) const;
@@ -133,11 +138,14 @@ private:
         using DeviceMemoryResult = renderium::Result<vk::raii::DeviceMemory, VulkanError>;
         [[nodiscard]] DeviceMemoryResult allocateDeviceMemory(uint64_t size, uint32_t memoryType) const;
 
+
         struct Heap {
             // first uint for poolIdx, second for nodeIdx
             std::unordered_map<std::pair<uint32_t, uint32_t>, vk::raii::DeviceMemory, PairHash> memory;
             TLSF tlsf;
         };
+        [[nodiscard]] static const vk::raii::DeviceMemory* getDeviceMemory(
+            const Heap& heap, uint32_t poolIdx, uint32_t nodeIdx);
 
         MemoryAllocation allocate(Heap& heap, uint32_t alignment, uint64_t size, uint32_t memoryType) const;
 

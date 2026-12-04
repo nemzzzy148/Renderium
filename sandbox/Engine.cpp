@@ -61,7 +61,7 @@ Engine::EngineResult Engine::create() {
         TextureUsages::StorageBinding, {TextureFormat::RGBA8Unorm}});
     std::printf("Texture creation succeeded!\n");
 
-    const auto textureView = texture.createView(TextureViewDescriptor{}); // default values
+    const auto textureView = texture.createView({}); // default values
     std::printf("Texture view creation succeeded!\n");
 
     // queue

@@ -48,6 +48,7 @@ renderium::SurfaceCapabilities SurfaceImpl<Api>::getCapabilities(const renderium
 template<typename Api>
 bool SurfaceImpl<Api>::configure(const renderium::SurfaceConfiguration &configuration) {
     auto& device = static_cast<DeviceImpl<Api>&>(*configuration.device.impl);
+    dirty = true;
     deviceState = device.deviceState;
     auto process = Process(device.getDeviceErrorState());
     validateSurfaceConfiguration(process, configuration);
@@ -68,13 +69,22 @@ bool SurfaceImpl<Api>::configure(const renderium::SurfaceConfiguration &configur
     if (optional.has_value()) {
         process.report(Api::toError(*optional));
     }
+
     return false;
 }
 
 template<typename Api>
 std::shared_ptr<renderium::detail::TextureResource> SurfaceImpl<Api>::getCurrentTexture() {
     if (!deviceState) return nullptr; // no device state == not configured
+    if (!dirty) {
+        if (deviceState->textures.get(currentTextureId)) { // if it has the texture, use it
+            return std::shared_ptr<renderium::detail::TextureResource>(
+                new TextureResource<Api>(deviceState, currentTextureId));
+        }
+    }
+
     auto result = surface.getCurrentTexture();
+    dirty = false;
 
     auto process = Process(deviceState->errorState);
     if (!result.isOk()) {
@@ -82,15 +92,17 @@ std::shared_ptr<renderium::detail::TextureResource> SurfaceImpl<Api>::getCurrent
         return nullptr;
     }
 
-    auto allocation = deviceState->textures.allocate(std::unique_ptr<ITexture>(
+    currentTextureId = deviceState->textures.allocate(std::unique_ptr<ITexture>(
         new TextureImpl<Api>(std::move(result.unwrap()), deviceState)));
 
     return std::shared_ptr<renderium::detail::TextureResource>(
-        new TextureResource<Api>(deviceState, allocation));
+        new TextureResource<Api>(deviceState, currentTextureId));
 }
 
 template<typename Api>
 void SurfaceImpl<Api>::present() {
+    dirty = true;
+    surface.present();
 }
 
 template class SurfaceImpl<VulkanApi>;

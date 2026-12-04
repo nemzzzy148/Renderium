@@ -22,7 +22,7 @@ void validateSurfaceConfiguration(Process& process, const renderium::SurfaceConf
 
 template<typename Api>
 struct SurfaceImplConfiguration {
-    const Api::Device& device;
+    Api::Device& device;
     uint32_t width;
     uint32_t height;
 
@@ -51,6 +51,10 @@ private:
         : surface(std::move(surface)) {}
     Surface surface;
     std::shared_ptr<DeviceState<Api>> deviceState;
+
+    // current texture
+    bool dirty = true; // if true, calls backend to make a new texture
+    resource::ResourceId currentTextureId{};
 
     friend class DeviceImpl<Api>;
     friend class InstanceImpl<Api>;

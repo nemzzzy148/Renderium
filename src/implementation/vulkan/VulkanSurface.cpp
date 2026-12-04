@@ -61,8 +61,8 @@ renderium::SurfaceCapabilities VulkanSurface::getCapabilities(const VulkanDevice
     return {usages, std::move(formats), std::move(presentModes)};
 }
 
-VulkanSurface::TextureResult VulkanSurface::getCurrentTexture() const {
-    auto [imageResult, imageIndex] =
+VulkanSurface::TextureResult VulkanSurface::getCurrentTexture() {
+    auto [imageResult, imgIndx] =
         swapChain.acquireNextImage(UINT64_MAX, nullptr, nullptr);
 
     if (imageResult == vk::Result::eErrorOutOfDateKHR) {
@@ -72,8 +72,8 @@ VulkanSurface::TextureResult VulkanSurface::getCurrentTexture() const {
         return TextureResult::err(VulkanError::UnhandledException);
     }
 
-    return TextureResult::ok(
-        VulkanTexture(device, nullptr, MemoryAllocation(0, 0, 0, 0)));
+    return TextureResult::ok(VulkanTexture(device, nullptr,
+            MemoryAllocation(0, 0, 0, 0, 0), images[imgIndx]));
 }
 
 std::shared_ptr<vk::raii::Semaphore> VulkanSurface::createSemaphore() const {
@@ -84,7 +84,7 @@ std::shared_ptr<vk::raii::Semaphore> VulkanSurface::createSemaphore() const {
     return std::make_shared<vk::raii::Semaphore>(std::move(semaphore));
 }
 
-std::optional<VulkanError> VulkanSurface::destroySwapChain() {
+std::optional<VulkanError> VulkanSurface::destroySwapChain() const {
     if (!device) return std::nullopt;
     if (const auto result = device->getDevice().waitIdle();
             result != vk::Result::eSuccess) {
@@ -151,8 +151,6 @@ std::optional<VulkanError> VulkanSurface::createSwapChain(const SurfaceImplConfi
         renderFinishedSemaphores.push_back(std::move(semaphore));
     }
 
-
-
     return std::nullopt;
 }
 
@@ -213,4 +211,5 @@ std::optional<VulkanError> VulkanSurface::present() {
     frameIndex = (frameIndex + 1) % maxFramesInFlight;
     return std::nullopt;
 }
+
 }

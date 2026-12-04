@@ -48,15 +48,15 @@ public:
 
     static constexpr vk::MemoryPropertyFlags memoryProperties = vk::MemoryPropertyFlagBits::eDeviceLocal;
 private:
-    explicit VulkanTexture(std::shared_ptr<const VulkanDevice> device,
+    explicit VulkanTexture(std::shared_ptr<VulkanDevice> device,
         std::function<void(uint32_t, uint32_t, uint32_t)> destructCallback, const MemoryAllocation& allocation,
-        std::shared_ptr<vk::raii::Image> image = nullptr)
-        : destructCallback(std::move(destructCallback)), image(std::move(image)), device(std::move(device)),
+        vk::Image image)
+        : destructCallback(std::move(destructCallback)), image(image), device(std::move(device)),
         poolIdx(allocation.poolIndex), nodeIdx(allocation.nodeIndex), memoryType(allocation.memoryType) {}
 
     std::function<void(uint32_t, uint32_t, uint32_t)> destructCallback;
-    std::shared_ptr<vk::raii::Image> image = nullptr;
-    std::shared_ptr<const VulkanDevice> device;
+    vk::Image image;
+    std::shared_ptr<VulkanDevice> device;
 
     const uint32_t poolIdx, nodeIdx, memoryType;
 

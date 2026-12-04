@@ -45,10 +45,10 @@ public:
     [[nodiscard]] renderium::SurfaceCapabilities getCapabilities(const VulkanDevice& vulkanDevice) const;
 
     using TextureResult = renderium::Result<VulkanTexture, VulkanError>;
-    [[nodiscard]] TextureResult getCurrentTexture() const;
+    [[nodiscard]] TextureResult getCurrentTexture();
 private:
     [[nodiscard]] std::shared_ptr<vk::raii::Semaphore> createSemaphore() const; // return nullptr == fail
-    std::optional<VulkanError> destroySwapChain();
+    [[nodiscard]] std::optional<VulkanError> destroySwapChain() const;
     std::optional<VulkanError> createSwapChain(const SurfaceImplConfiguration<VulkanApi>& configuration);
 public:
     std::optional<VulkanError> configure(const SurfaceImplConfiguration<VulkanApi>& configuration);
@@ -72,7 +72,7 @@ private:
     std::vector<std::shared_ptr<vk::raii::Semaphore>> presentCompleteSemaphores;
     std::vector<std::shared_ptr<vk::raii::Semaphore>> renderFinishedSemaphores;
 
-    std::shared_ptr<const VulkanDevice> device;
+    std::shared_ptr<VulkanDevice> device;
     std::shared_ptr<VulkanQueue> queue;
 
     friend class VulkanDevice;

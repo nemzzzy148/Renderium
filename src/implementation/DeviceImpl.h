@@ -28,7 +28,7 @@ class DeviceImpl : public renderium::Device::Impl {
 public:
     using Device = Api::Device;
 
-    [[nodiscard]] const Device& getBackendDevice() const { return *deviceState->device; }
+    [[nodiscard]] Device& getBackendDevice() const { return *deviceState->device; }
     [[nodiscard]] DeviceErrorState& getDeviceErrorState() { return deviceState->errorState; }
 
     using QueueResult = renderium::Result<std::shared_ptr<renderium::Queue::Impl>, renderium::RequestError>;

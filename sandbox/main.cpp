@@ -26,9 +26,12 @@ void printUInt8Vector(const std::vector<uint8_t>& text) {
 using namespace renderium;
 
 int main() {
-    Engine::LoopFunction loop = [] (Engine& engine) {
+    int frameCount = 0;
+    Engine::LoopFunction loop = [&] (Engine& engine) {
+        std::printf("Frame: %i", frameCount++);
         const auto [surfaceTexture] = engine.getSurface().getCurrentTexture();
         const auto surfaceView = surfaceTexture.createView(TextureViewDescriptor{});
+        std::printf("Received surface tex successful!");
 
         RenderPassColorAttachment colorAttachment{
             .textureView = surfaceView,
@@ -63,8 +66,9 @@ int main() {
     auto engineResult = Engine::create();
     assert(engineResult.isOk());
     auto engine = engineResult.unwrap();
+    std::printf("Engine creation successful!");
     // engine->setLoopFunction(loop); will crash when set
-    engine->startLoop();
+    //engine->startLoop();
 
     return 0;
 }
