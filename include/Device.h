@@ -88,7 +88,7 @@ private:
         virtual std::unique_ptr<CommandEncoder::Impl> createCommandEncoder() = 0;
     };
     explicit Device(std::unique_ptr<Impl> impl, std::shared_ptr<Queue::Impl> queueImpl,
-        SupportedFeatures features, const SupportedLimits &limits, const AdapterInfo& adapterInfo);
+        SupportedFeatures features, const SupportedLimits &limits, AdapterInfo  adapterInfo);
 
     std::unique_ptr<Impl> impl;
     std::shared_ptr<Queue::Impl> queueImpl;

@@ -4,6 +4,8 @@
 
 #include "Device.h"
 
+#include <utility>
+
 #include "Queue.h"
 #include "Shader.h"
 #include "Error.h"
@@ -24,8 +26,8 @@ CommandEncoder Device::createCommandEncoder() const {
 }
 
 Device::Device(std::unique_ptr<Impl> impl, std::shared_ptr<Queue::Impl> queueImpl, const SupportedFeatures features,
-               const SupportedLimits &limits, const AdapterInfo &adapterInfo) : features(features), limits(limits),
-                                                                                adapterInfo(adapterInfo), impl(std::move(impl)), queueImpl(std::move(queueImpl)) {}
+               const SupportedLimits &limits, AdapterInfo adapterInfo) : features(features), limits(limits),
+                                                                                adapterInfo(std::move(adapterInfo)), impl(std::move(impl)), queueImpl(std::move(queueImpl)) {}
 
 Buffer Device::createBuffer(const BufferDescriptor &descriptor) const {
     return Buffer(impl->createBuffer(descriptor), descriptor);

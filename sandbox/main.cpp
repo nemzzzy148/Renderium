@@ -28,10 +28,10 @@ using namespace renderium;
 int main() {
     int frameCount = 0;
     Engine::LoopFunction loop = [&] (Engine& engine) {
-        std::printf("Frame: %i", frameCount++);
+        std::printf("Frame: %i\n", frameCount++);
         const auto [surfaceTexture] = engine.getSurface().getCurrentTexture();
         const auto surfaceView = surfaceTexture.createView(TextureViewDescriptor{});
-        std::printf("Received surface tex successful!");
+        std::printf("Received surface tex successful!\n");
 
         RenderPassColorAttachment colorAttachment{
             .textureView = surfaceView,
@@ -40,9 +40,14 @@ int main() {
             .storeOp = StoreOp::Store
         };
 
-
         // command encoder
+        engine.getDevice().pushErrorScope(ErrorFilter::Internal);
         const auto commandEncoder = engine.getDevice().createCommandEncoder();
+        if (auto error = engine.getDevice().popErrorScope().get()) {
+            std::printf("%s\n",error.value().message.c_str());
+        }
+
+        std::printf("Command encoder created successfully!\n");
 
         // render pass
         const auto renderPass = commandEncoder.beginRenderPass({
@@ -55,20 +60,28 @@ int main() {
 
         renderPass.end();
 
+        std::printf("Render pass ended.\n");
+
         const auto commandBuffer = commandEncoder.finish();
+
+        std::printf("Command buffer successfully packed!\n");
 
         engine.getDevice().queue().submit(commandBuffer);
 
+        std::printf("Command buffer submitted for translation and execution.\n");
+
         engine.getSurface().present();
+
+        std::printf("Presentation successful!");
     };
 
 
     auto engineResult = Engine::create();
     assert(engineResult.isOk());
     auto engine = engineResult.unwrap();
-    std::printf("Engine creation successful!");
-    // engine->setLoopFunction(loop); will crash when set
-    //engine->startLoop();
+    std::printf("Engine creation successful!\n");
+    engine->setLoopFunction(loop); // will crash when set
+    engine->startLoop();
 
     return 0;
 }

@@ -232,8 +232,12 @@ renderium::Error VulkanConversion::toError(const VulkanError error) {
             "The shader module does not contain a vertex entry point."
         };
         case VulkanError::FragmentEntryPointNotFound: return {
-            renderium::ErrorFilter::Validation,
+                renderium::ErrorFilter::Validation,
             "The shader module does not contain a fragment entry point."
+        };
+        case VulkanError::FailedToGetValueOfTimelineSemaphore: return {
+            renderium::ErrorFilter::Internal,
+            "The vulkan device could not fetch a timeline value."
         };
         default: return {
             renderium::ErrorFilter::Internal,

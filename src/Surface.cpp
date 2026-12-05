@@ -7,13 +7,15 @@
 namespace renderium {
 
 SurfaceCapabilities Surface::getCapabilities(const Device &device) const {
+    if (!impl) return {};
     return impl->getCapabilities(device);
 }
 
 void Surface::configure(const SurfaceConfiguration &configuration) const {
+    if (!impl) return;
     if (!impl->configure(configuration)) {
         impl->currentTextureState = {
-            .size = {configuration.width, configuration.height, 1},
+            .size = {.width = configuration.width, .height = configuration.height, .depthOrArrayLayers = 1},
             .mipLevelCount = 1,
             .sampleCount = 1,
             .dimension = TextureDimension::D2,
@@ -25,10 +27,13 @@ void Surface::configure(const SurfaceConfiguration &configuration) const {
 }
 
 SurfaceTexture Surface::getCurrentTexture() const {
+    if (!impl) return {Texture(nullptr, {})};
     return {Texture(impl->getCurrentTexture(), impl->currentTextureState)};
 }
 
 void Surface::present() const {
+    if (!impl) return;
     impl->present();
 }
+
 }

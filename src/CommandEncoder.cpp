@@ -18,6 +18,7 @@ CommandBuffer CommandEncoder::finish() const {
 }
 
 CommandBuffer CommandEncoder::finish(const CommandBufferDescriptor &descriptor) const {
+    if (!impl) return CommandBuffer(nullptr);
     return CommandBuffer(impl->finish(descriptor));
 }
 

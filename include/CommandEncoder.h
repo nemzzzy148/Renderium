@@ -34,7 +34,7 @@ private:
         virtual std::shared_ptr<rhi::IPassImpl> beginRenderPass(const RenderPassDescriptor& descriptor) = 0;
         virtual std::unique_ptr<CommandBuffer::Impl> finish(const CommandBufferDescriptor& descriptor) = 0;
     };
-    std::unique_ptr<Impl> impl; // can be nullptr
+    std::unique_ptr<Impl> impl; // can be nullptr, dead object
     explicit CommandEncoder(std::unique_ptr<Impl> impl) : impl(std::move(impl)) {}
 
     friend class Device;

@@ -27,6 +27,7 @@ class CommandBuffer {
     std::unique_ptr<Impl> impl;
 
     friend class CommandEncoder;
+    friend class Queue;
     template<typename Api>
     friend class rhi::CommandBufferImpl;
     template<typename Api>

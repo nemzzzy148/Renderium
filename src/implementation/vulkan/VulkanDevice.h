@@ -187,7 +187,7 @@ private:
         };
         std::vector<CommandPoolEntry>  commandPools;
 
-        VulkanDevice& device;
+        std::weak_ptr<VulkanDevice> weakDevice;
         std::mutex lock;
     };
     CommandPoolManager commandPoolManager;

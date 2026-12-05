@@ -350,21 +350,26 @@ void VulkanDevice::releaseCommandBuffer(const uint32_t handle) {
 
 VulkanDevice::CommandPoolManager::CommandPoolManager(VulkanDevice &device) :
     commandPools(std::vector<CommandPoolEntry>()),
-    device(device), lock(std::mutex()) {}
+    weakDevice(device.weak_from_this()), lock(std::mutex()) {}
 
 VulkanDevice::CommandPoolManager::CommandPoolManager(CommandPoolManager &&commandPoolManager,
                                                      VulkanDevice& device) : commandPools(std::move(commandPoolManager.commandPools)),
-                                                                             device(device), lock(std::mutex()) {}
+                                                                             weakDevice(device.weak_from_this()), lock(std::mutex()) {}
 
 VulkanDevice::CommandPoolManager::CommandBufferResult VulkanDevice::CommandPoolManager::obtainCommandBuffer() {
-    auto getTimelineResult = device.timeline->getValue();
+    auto device = weakDevice.lock();
+    if (!device) {
+        return CommandBufferResult::err(VulkanError::FailedToGetValueOfTimelineSemaphore);
+    }
+
+    auto getTimelineResult = device->timeline->getValue();
     if (!getTimelineResult.isOk()) {
         return CommandBufferResult::err(VulkanError::FailedToGetValueOfTimelineSemaphore);
     }
     uint64_t currentTimelineIndex = getTimelineResult.unwrap();
 
     std::lock_guard guard(lock);
-    auto it = std::ranges::find_if(commandPools,
+    const auto it = std::ranges::find_if(commandPools,
         [&currentTimelineIndex](auto& pool) {
         if (pool.beingUsed) {
             return false;
@@ -403,14 +408,14 @@ VulkanDevice::CommandPoolManager::CommandBufferResult VulkanDevice::CommandPoolM
         });
 
         return CommandBufferResult::ok(std::make_unique<VulkanCommandBuffer>(
-            device.weak_from_this(), 1, std::move(commandBuffer)));
+            weakDevice, 1, std::move(commandBuffer)));
     }
 
     // pool found
 
     auto commandBuffer = it->getAvailableCommandBuffer();
     return CommandBufferResult::ok(std::make_unique<VulkanCommandBuffer>(
-        device.weak_from_this(), it->lastIdx, std::move(commandBuffer)));
+        weakDevice, it->lastIdx, std::move(commandBuffer)));
 }
 
 void VulkanDevice::CommandPoolManager::releaseCommandBuffer(const uint32_t handle) {
@@ -419,7 +424,9 @@ void VulkanDevice::CommandPoolManager::releaseCommandBuffer(const uint32_t handl
 }
 
 VulkanDevice::CommandPoolManager::CommandPoolResult VulkanDevice::CommandPoolManager::createCommandPool() const {
-    auto result = VulkanCommandPool::create(device.weak_from_this(), device.getQueueFamilyIndex());
+    auto device = weakDevice.lock();
+    if (!device) return CommandPoolResult::err(VulkanError::UnhandledException);
+    auto result = VulkanCommandPool::create(weakDevice, device->getQueueFamilyIndex());
     if (!result.isOk()) {
         return CommandPoolResult::err(result.unwrapError());
     }
@@ -431,12 +438,12 @@ std::shared_ptr<vk::raii::CommandBuffer> VulkanDevice::CommandPoolManager::Comma
 }
 
 std::optional<VulkanError> VulkanDevice::CommandPoolManager::CommandPoolEntry::reset(
-    uint64_t currentCompletedTimelineIndex) {
+    const uint64_t currentCompletedTimelineIndex) {
     if (beingUsed) return VulkanError::ResetPoolInUse;
     if (lastSubmittedTimelineIndex > currentCompletedTimelineIndex)
         return VulkanError::TooEarlyToResetPool;
 
-    if (auto resetResult = commandPool->reset()) {
+    if (const auto resetResult = commandPool->reset()) {
         return resetResult;
     }
 

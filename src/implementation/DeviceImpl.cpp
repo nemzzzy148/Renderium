@@ -104,9 +104,8 @@ DeviceImpl<Api>::SharedTextureResource DeviceImpl<Api>::createTexture(
 
 template<typename Api>
 std::unique_ptr<renderium::CommandEncoder::Impl> DeviceImpl<Api>::createCommandEncoder() {
-    auto result = deviceState->device->createCommandBuffer();
-
     auto process = Process(deviceState->errorState);
+    auto result = deviceState->device->createCommandBuffer();
     if (!result.isOk()) {
         process.report(Api::toError(result.unwrapError()));
         return nullptr;
