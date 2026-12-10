@@ -72,7 +72,7 @@ Engine::EngineResult Engine::create() {
     const auto [usages, formats, presentModes] =
         surface.getCapabilities(device);
     surface.configure({
-        .device = device,
+        .device = &device,
         .width = 800,
         .height = 600,
         .usage = usages,
@@ -115,6 +115,20 @@ void Engine::setLoopFunction(LoopFunction loop) {
 void Engine::startLoop() {
     while (!window.shouldClose()) {
         window.pollEvents();
+
+        // check dimensions
+        auto dimensions = window.getDimensions();
+        if (dimensions.first == 0 || dimensions.second == 0) {
+            continue;
+        }
+
+        if (dimensions.first != lastWidth || dimensions.second != lastHeight) {
+            auto config = surface.getConfiguration();
+            config.width = dimensions.first;
+            config.height = dimensions.second;
+            surface.configure(config);
+        }
+
         if (!loopFunc) continue;
         loopFunc(*this);
     }

@@ -41,9 +41,9 @@ public:
 
     void waitEvents() const { impl->waitEvents(); }
     void pollEvents() const { impl->pollEvents(); }
-
     [[nodiscard]] bool shouldClose() const { return impl->shouldClose(); }
 
+    [[nodiscard]] std::pair<uint32_t, uint32_t> getDimensions() const { return impl->getDimensions(); }
     [[nodiscard]] WindowBackend getBackend() const { return backend; }
     [[nodiscard]] void* getNativeWindowHandle() const { return impl->getNativeWindowHandle(); }
 
@@ -57,8 +57,8 @@ private:
         virtual void waitEvents() const = 0;
         virtual void pollEvents() const = 0;
 
+        [[nodiscard]] virtual std::pair<uint32_t, uint32_t> getDimensions() = 0;
         [[nodiscard]] virtual bool shouldClose() const = 0;
-
         [[nodiscard]] virtual void* getNativeWindowHandle() const = 0;
     };
     explicit Window(std::unique_ptr<Impl> impl, const WindowBackend backend) : backend(backend), impl(std::move(impl)) {}

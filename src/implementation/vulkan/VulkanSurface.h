@@ -57,7 +57,7 @@ private:
     using ContextResult = renderium::Result<SwapchainContext, VulkanError>;
     ContextResult begin();
 public:
-    std::optional<VulkanError> present();
+    std::optional<VulkanError> present(const VulkanQueue& queue);
 private:
     explicit VulkanSurface(vk::raii::SurfaceKHR surface) : surface(std::move(surface)) {}
 
@@ -73,7 +73,6 @@ private:
     std::vector<std::shared_ptr<vk::raii::Semaphore>> renderFinishedSemaphores;
 
     std::shared_ptr<VulkanDevice> device;
-    std::shared_ptr<VulkanQueue> queue;
 
     friend class VulkanDevice;
 };

@@ -31,8 +31,7 @@ public:
     [[nodiscard]] Device& getBackendDevice() const { return *deviceState->device; }
     [[nodiscard]] DeviceErrorState& getDeviceErrorState() { return deviceState->errorState; }
 
-    using QueueResult = renderium::Result<std::shared_ptr<renderium::Queue::Impl>, renderium::RequestError>;
-    QueueResult createQueue() override;
+    std::shared_ptr<renderium::Queue::Impl> queue() override;
 
     void pushErrorScope(renderium::ErrorFilter filter) override;
     std::future<std::optional<renderium::Error>> popErrorScope() override;
@@ -46,12 +45,13 @@ public:
     std::unique_ptr<renderium::CommandEncoder::Impl> createCommandEncoder() override;
 
 private:
-    explicit DeviceImpl(std::shared_ptr<DeviceState<Api>> deviceState, std::unique_ptr<IShaderCompiler> shaderCompiler)
-        : shaderCompiler(std::move(shaderCompiler)), deviceState(deviceState) {}
+    explicit DeviceImpl(std::shared_ptr<DeviceState<Api>> deviceState, std::unique_ptr<IShaderCompiler> shaderCompiler,
+        std::shared_ptr<QueueImpl<Api>> queue)
+        : shaderCompiler(std::move(shaderCompiler)), deviceState(deviceState), sharedQueue(std::move(queue)) {}
 
     std::unique_ptr<IShaderCompiler> shaderCompiler;
     std::shared_ptr<DeviceState<Api>> deviceState;
-    std::weak_ptr<QueueImpl<Api>> weakQueue;
+    std::shared_ptr<QueueImpl<Api>> sharedQueue;
 
     friend class SurfaceImpl<Api>;
     friend class AdapterImpl<Api>;

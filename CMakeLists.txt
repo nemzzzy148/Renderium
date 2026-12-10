@@ -107,6 +107,7 @@ add_library(Renderium SHARED
         src/implementation/CommandTranslation.cpp
         src/implementation/CommandTranslation.h
         src/implementation/CommandBufferImpl.cpp
+        src/implementation/AdapterImpl.cpp
 )
 
 target_include_directories( Renderium PUBLIC

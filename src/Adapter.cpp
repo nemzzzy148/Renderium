@@ -13,14 +13,8 @@ Adapter::DeviceResult Adapter::requestDevice(const DeviceDescriptor &descriptor)
     }
     auto device = deviceResult.unwrap();
 
-    auto queueResult = device->createQueue();
-    if (!queueResult.isOk()) {
-        return DeviceResult::err(queueResult.unwrapError());
-    }
-
     return DeviceResult::ok(Device(
         std::move(device),
-        std::move(queueResult.unwrap()),
         features, limits, info
     ));
 }

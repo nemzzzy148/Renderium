@@ -154,12 +154,13 @@ std::optional<VulkanError> VulkanSurface::createSwapChain(const SurfaceImplConfi
     return std::nullopt;
 }
 
-std::optional<VulkanError> VulkanSurface::configure(const SurfaceImplConfiguration<VulkanApi> &configuration) {
+std::optional<VulkanError> VulkanSurface::configure(const SurfaceImplConfiguration<VulkanApi>& configuration) {
     auto destroyResult = destroySwapChain();
     if (destroyResult.has_value()) return destroyResult;
 
     if (!device || &configuration.device != device.get()) {
         device = configuration.device.shared_from_this();
+
     } // Chooses new device when it does not have one / it is different.
 
     return createSwapChain(configuration);
@@ -191,7 +192,7 @@ VulkanSurface::ContextResult VulkanSurface::begin() {
         .renderFinishedSemaphore = renderFinishedSemaphores[frameIndex]});
 }
 
-std::optional<VulkanError> VulkanSurface::present() {
+std::optional<VulkanError> VulkanSurface::present(const VulkanQueue &queue) {
     const vk::PresentInfoKHR info {
         .waitSemaphoreCount = 1,
         .pWaitSemaphores = &**renderFinishedSemaphores[frameIndex],
@@ -200,7 +201,7 @@ std::optional<VulkanError> VulkanSurface::present() {
         .pImageIndices = &imageIndex
     };
 
-    const auto result = queue->getQueue().presentKHR(info);
+    const auto result = queue.getQueue().presentKHR(info);
     if (result == vk::Result::eSuboptimalKHR || result == vk::Result::eErrorOutOfDateKHR) {
         return VulkanError::SwapChainOutOfDate;
     }

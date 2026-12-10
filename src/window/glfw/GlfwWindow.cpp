@@ -44,5 +44,11 @@ GlfwWindow::WindowResult GlfwWindow::create(const renderium::WindowDescriptor& d
     return WindowResult::ok(GlfwWindow(window));
 }
 
+std::pair<uint32_t, uint32_t> GlfwWindow::getDimensions() const {
+    int width, height;
+    glfwGetFramebufferSize(window, &width, &height);
+    return {static_cast<uint32_t>(width), static_cast<uint32_t>(height)};
+}
+
 }
 }

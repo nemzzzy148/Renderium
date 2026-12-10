@@ -20,24 +20,7 @@ public:
     using Adapter = Api::Adapter;
 
     using DeviceResult = renderium::Result<std::unique_ptr<renderium::Device::Impl>, renderium::RequestError>;
-    DeviceResult requestDevice(const renderium::DeviceDescriptor &descriptor) override {
-        auto deviceResult = adapter.requestDevice(descriptor);
-        if (!deviceResult.isOk()) {
-            return DeviceResult::err(renderium::RequestError::RequestDeviceError);
-        }
-
-        auto shaderCompilerResult = IShaderCompiler::create(
-            descriptor.shadingLanguage, Api::shaderOutputLanguage);
-        if (!shaderCompilerResult.isOk()) {
-            return DeviceResult::err(shaderCompilerResult.unwrapError());
-        }
-
-        return DeviceResult::ok(
-            std::unique_ptr<renderium::Device::Impl>(new DeviceImpl<Api>(
-                std::make_shared<DeviceState<Api>>(
-                    std::make_shared<typename Api::Device>(std::move(deviceResult.unwrap()))),
-                std::move(shaderCompilerResult.unwrap()))));
-    }
+    DeviceResult requestDevice(const renderium::DeviceDescriptor &descriptor) override;
 
     renderium::SupportedFeatures requestFeatures() override { return adapter.requestFeatures(); }
     renderium::SupportedLimits requestLimits() override { return adapter.requestLimits(); }

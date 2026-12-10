@@ -64,11 +64,12 @@ public:
     void waitEvents() const override { window.waitEvents(); }
     void pollEvents() const override { window.pollEvents(); }
 
+    [[nodiscard]] std::pair<uint32_t, uint32_t> getDimensions() override { return window.getDimensions(); }
     [[nodiscard]] bool shouldClose() const override { return window.shouldClose(); }
-
     [[nodiscard]] void * getNativeWindowHandle() const override { return window.getNativeWindowHandle(); }
 private:
     explicit WindowImpl(Window window) : window(std::move(window)) {}
+
     Window window;
 };
 

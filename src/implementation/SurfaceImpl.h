@@ -51,6 +51,7 @@ private:
         : surface(std::move(surface)) {}
     Surface surface;
     std::shared_ptr<DeviceState<Api>> deviceState;
+    std::shared_ptr<QueueImpl<Api>> queue = nullptr;
 
     // current texture
     bool dirty = true; // if true, calls backend to make a new texture

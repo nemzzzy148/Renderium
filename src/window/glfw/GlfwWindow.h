@@ -21,8 +21,9 @@ public:
     void waitEvents() const { glfwWaitEvents(); }
     void pollEvents() const { glfwPollEvents(); }
 
-    [[nodiscard]] bool shouldClose() const { return glfwWindowShouldClose(window); }
 
+    [[nodiscard]] std::pair<uint32_t, uint32_t> getDimensions() const;
+    [[nodiscard]] bool shouldClose() const { return glfwWindowShouldClose(window); }
     [[nodiscard]] void* getNativeWindowHandle() const { return window; }
 private:
     explicit GlfwWindow(GLFWwindow* window) : window(window) {}

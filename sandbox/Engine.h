@@ -28,13 +28,14 @@ public:
 private:
     explicit Engine(Window window, Instance instance, Surface surface, Device device, ShaderModule shaderModule,
             RenderPipeline renderPipeline, Queue queue)
-        : window(std::move(window)), instance(std::move(instance)), surface(std::move(surface)),
-          device(std::move(device)), shaderModule(std::move(shaderModule)), renderPipeline(std::move(renderPipeline)),
-          queue(std::move(queue)) {}
+        : window(std::move(window)), lastWidth(this->window.getDimensions().first), lastHeight(this->window.getDimensions().second),
+          instance(std::move(instance)), surface(std::move(surface)), device(std::move(device)),
+          shaderModule(std::move(shaderModule)), renderPipeline(std::move(renderPipeline)), queue(std::move(queue))  {}
 
     LoopFunction loopFunc;
 
     Window window;
+    uint32_t lastWidth, lastHeight;
     Instance instance;
     Surface surface;
     Device device;

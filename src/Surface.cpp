@@ -12,7 +12,7 @@ SurfaceCapabilities Surface::getCapabilities(const Device &device) const {
 }
 
 void Surface::configure(const SurfaceConfiguration &configuration) const {
-    if (!impl) return;
+    if (!impl || !configuration.device) return;
     if (!impl->configure(configuration)) {
         impl->currentTextureState = {
             .size = {.width = configuration.width, .height = configuration.height, .depthOrArrayLayers = 1},
@@ -29,6 +29,11 @@ void Surface::configure(const SurfaceConfiguration &configuration) const {
 SurfaceTexture Surface::getCurrentTexture() const {
     if (!impl) return {Texture(nullptr, {})};
     return {Texture(impl->getCurrentTexture(), impl->currentTextureState)};
+}
+
+SurfaceConfiguration Surface::getConfiguration() const {
+    if (!impl) return {};
+    return impl->currentConfiguration;
 }
 
 void Surface::present() const {

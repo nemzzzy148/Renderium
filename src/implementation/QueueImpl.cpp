@@ -5,10 +5,19 @@
 #include "QueueImpl.h"
 
 #include "API.h"
-#include "vulkan/VulkanQueue.h"
 #include "vulkan/VulkanDevice.h"
 
 namespace rhi {
+
+template<typename Api>
+QueueImpl<Api>::QueueResult QueueImpl<Api>::create(std::shared_ptr<DeviceState<Api>> deviceState) {
+    auto result = Api::Queue::create(*deviceState->device);
+    if (!result.isOk()) {
+        return QueueResult::err(renderium::RequestError::QueueCreateError);
+    }
+    return QueueResult::ok(std::shared_ptr<QueueImpl>(
+        new QueueImpl(std::move(result.unwrap()), std::move(deviceState)) ));
+}
 
 template<typename Api>
 void QueueImpl<Api>::submit(const std::vector<std::reference_wrapper<const renderium::CommandBuffer>>& commandBuffers) {

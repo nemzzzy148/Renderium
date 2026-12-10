@@ -10,6 +10,7 @@
 #include "Queue.h"
 #include "../resource/ResourceTracker.h"
 #include "../synchronization/TimelineCounter.h"
+#include "vulkan/VulkanQueue.h"
 
 namespace rhi {
 
@@ -17,6 +18,9 @@ template<typename Api>
 class QueueImpl : public renderium::Queue::Impl {
 public:
     using Queue = Api::Queue;
+
+    using QueueResult = renderium::Result<std::shared_ptr<QueueImpl>, renderium::RequestError>;
+    static QueueResult create(std::shared_ptr<DeviceState<Api>> deviceState);
 
     void submit(const std::vector<std::reference_wrapper<const renderium::CommandBuffer>>& commandBuffers) override;
     void trackBuffers(const std::vector<resource::ResourceId>& ids);
@@ -39,6 +43,7 @@ private:
 
     std::queue<CommandBufferImpl<Api>> commands;
     friend class DeviceImpl<Api>;
+    friend class SurfaceImpl<Api>;
 };
 
 }

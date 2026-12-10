@@ -54,9 +54,9 @@ private:
     [[nodiscard]] bool hasExtension(const char* extensionName) const;
     [[nodiscard]] bool hasFormatFeature(vk::Format format, vk::FormatFeatureFlags neededFlags) const;
     [[nodiscard]] bool hasFormatFeature(FormatRequirement requirement) const;
-    bool hasAllFormats(const std::vector<vk::Format>& formats, vk::FormatFeatureFlags neededFlags) const;
-    bool image3DSupported(vk::Format format) const;
-    bool hasAllFormatRequirements(const std::vector<FormatRequirement>& requirements);
+    [[nodiscard]] bool hasAllFormats(const std::vector<vk::Format>& formats, vk::FormatFeatureFlags neededFlags) const;
+    [[nodiscard]] bool image3DSupported(vk::Format format) const;
+    [[nodiscard]] bool hasAllFormatRequirements(const std::vector<FormatRequirement>& requirements);
 public:
 
     [[nodiscard]] renderium::SupportedFeatures requestFeatures() const;

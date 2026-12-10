@@ -8,7 +8,6 @@
 #include "vulkan/VulkanBuffer.h"
 #include "vulkan/VulkanDevice.h"
 #include "vulkan/VulkanPipeline.h"
-#include "vulkan/VulkanQueue.h"
 #include "vulkan/VulkanTexture.h"
 #include "QueueImpl.h"
 #include "CommandEncoderImpl.h"
@@ -18,13 +17,8 @@
 namespace rhi {
 
 template<typename Api>
-DeviceImpl<Api>::QueueResult DeviceImpl<Api>::createQueue() {
-    auto result = Api::Queue::create(*deviceState->device);
-    if (!result.isOk()) {
-        return QueueResult::err(renderium::RequestError::QueueCreateError);
-    }
-    return QueueResult::ok(std::shared_ptr<renderium::Queue::Impl>(
-        new QueueImpl<Api>(std::move(result.unwrap()), deviceState) ));
+std::shared_ptr<renderium::Queue::Impl> DeviceImpl<Api>::queue() {
+    return sharedQueue;
 }
 
 template<typename Api>

@@ -66,7 +66,7 @@ public:
     [[nodiscard]] CommandEncoder createCommandEncoder() const;
 
     Device(Device&& other) noexcept : features(other.features), limits(other.limits),
-        adapterInfo(other.adapterInfo), impl(std::move(other.impl)), queueImpl(std::move(other.queueImpl)) {}
+        adapterInfo(other.adapterInfo), impl(std::move(other.impl)) {}
 private:
     struct Impl {
         virtual ~Impl() = default;
@@ -74,7 +74,7 @@ private:
         using SharedResource = std::shared_ptr<detail::Resource>;
         using SharedTextureResource = std::shared_ptr<detail::TextureResource>;
 
-        virtual Result<std::shared_ptr<Queue::Impl>, RequestError> createQueue() = 0;
+        virtual std::shared_ptr<Queue::Impl> queue() = 0;
 
         virtual void pushErrorScope(ErrorFilter filter) = 0;
         virtual std::future<std::optional<Error>> popErrorScope() = 0;
@@ -87,11 +87,10 @@ private:
 
         virtual std::unique_ptr<CommandEncoder::Impl> createCommandEncoder() = 0;
     };
-    explicit Device(std::unique_ptr<Impl> impl, std::shared_ptr<Queue::Impl> queueImpl,
-        SupportedFeatures features, const SupportedLimits &limits, AdapterInfo  adapterInfo);
 
+    explicit Device(std::unique_ptr<Impl> impl, SupportedFeatures features,
+        const SupportedLimits &limits, AdapterInfo  adapterInfo);
     std::unique_ptr<Impl> impl;
-    std::shared_ptr<Queue::Impl> queueImpl;
 
     template<typename Api>
     friend class rhi::DeviceImpl;

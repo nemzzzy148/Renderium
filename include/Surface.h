@@ -41,7 +41,7 @@ struct SurfaceCapabilities {
 };
 
 struct SurfaceConfiguration {
-    const Device& device;
+    const Device* device;
     uint32_t width;
     uint32_t height;
 
@@ -61,6 +61,7 @@ public:
     [[nodiscard]] SurfaceCapabilities getCapabilities(const Device& device) const;
     void configure(const SurfaceConfiguration& configuration) const;
     [[nodiscard]] SurfaceTexture getCurrentTexture() const;
+    [[nodiscard]] SurfaceConfiguration getConfiguration() const;
 
     void present() const;
 
@@ -84,6 +85,7 @@ private:
         virtual std::shared_ptr<detail::TextureResource> getCurrentTexture() = 0;
 
         virtual void present() = 0;
+        SurfaceConfiguration currentConfiguration;
     };
     explicit Surface(std::unique_ptr<Impl> impl) : impl(std::move(impl)) {}
 

@@ -7,6 +7,9 @@
 #include "API.h"
 #include "vulkan/VulkanSurface.h"
 #include "vulkan/VulkanTexture.h"
+#include "vulkan/VulkanQueue.h"
+#include "QueueImpl.h"
+#include <memory>
 
 namespace rhi {
 
@@ -47,9 +50,11 @@ renderium::SurfaceCapabilities SurfaceImpl<Api>::getCapabilities(const renderium
 
 template<typename Api>
 bool SurfaceImpl<Api>::configure(const renderium::SurfaceConfiguration &configuration) {
-    auto& device = static_cast<DeviceImpl<Api>&>(*configuration.device.impl);
-    dirty = true;
+    auto& device = static_cast<DeviceImpl<Api>&>(*configuration.device->impl);
+    dirty = true; // the internal stored screen 'textures' need to be removed
     deviceState = device.deviceState;
+    queue = device.sharedQueue;
+
     auto process = Process(device.getDeviceErrorState());
     validateSurfaceConfiguration(process, configuration);
 
@@ -69,6 +74,8 @@ bool SurfaceImpl<Api>::configure(const renderium::SurfaceConfiguration &configur
     if (optional.has_value()) {
         process.report(Api::toError(*optional));
     }
+
+    currentConfiguration = configuration;
 
     return false;
 }
@@ -101,10 +108,16 @@ std::shared_ptr<renderium::detail::TextureResource> SurfaceImpl<Api>::getCurrent
 
 template<typename Api>
 void SurfaceImpl<Api>::present() {
+    deviceState->textureTracker.remove(currentTextureId);
+    if (queue == nullptr) {
+        // std::putchar('a');
+        return;
+    }
     dirty = true;
-    surface.present();
+    surface.present(queue->queue);
 }
 
+template class QueueImpl<VulkanApi>;
 template class SurfaceImpl<VulkanApi>;
 
 }
