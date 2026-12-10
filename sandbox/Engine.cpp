@@ -123,6 +123,9 @@ void Engine::startLoop() {
         }
 
         if (dimensions.first != lastWidth || dimensions.second != lastHeight) {
+            lastWidth = dimensions.first;
+            lastHeight = dimensions.second;
+
             auto config = surface.getConfiguration();
             config.width = dimensions.first;
             config.height = dimensions.second;
