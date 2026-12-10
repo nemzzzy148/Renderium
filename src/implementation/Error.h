@@ -56,7 +56,8 @@ enum class VulkanError {
     FailedToWaitForFence,
     FailedToAcquireNextSwapChainImage,
     FailedToResetFence,
-    ImageBindingToMemoryFailed
+    ImageBindingToMemoryFailed,
+    FailedToCreateFence
 };
 }
 

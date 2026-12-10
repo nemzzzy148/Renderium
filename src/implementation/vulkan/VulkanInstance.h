@@ -34,8 +34,6 @@ private:
     static std::vector<const char*> getRequiredSurfaceExtensions();
     static std::vector<char const*> validationLayers;
 
-    vk::raii::DebugUtilsMessengerEXT debugMessenger = nullptr;
-
     vk::raii::Context context;
     vk::raii::Instance instance = nullptr;
 

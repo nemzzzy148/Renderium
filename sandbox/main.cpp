@@ -28,7 +28,7 @@ using namespace renderium;
 int main() {
     int frameCount = 0;
     const Engine::LoopFunction loop = [&] (Engine& engine) {
-        // std::printf("Frame: %i\n", frameCount++);
+        std::printf("Frame: %i\n", frameCount++);
         const auto [surfaceTexture] = engine.getSurface().getCurrentTexture();
         const auto surfaceView = surfaceTexture.createView(TextureViewDescriptor{});
         // std::printf("Received surface tex successful!\n");

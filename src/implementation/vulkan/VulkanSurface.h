@@ -48,6 +48,7 @@ public:
     [[nodiscard]] TextureResult getCurrentTexture();
 private:
     [[nodiscard]] std::shared_ptr<vk::raii::Semaphore> createSemaphore() const; // return nullptr == fail
+    [[nodiscard]] std::optional<vk::raii::Fence> createFence() const;
     [[nodiscard]] std::optional<VulkanError> destroySwapChain() const;
     std::optional<VulkanError> createSwapChain(const SurfaceImplConfiguration<VulkanApi>& configuration);
 public:

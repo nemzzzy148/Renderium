@@ -36,7 +36,7 @@ Engine::EngineResult Engine::create() {
     // adapter
     auto adapterResult = instance.requestAdapter({
         .compatibleSurface = &surface,
-        .powerPreference = PowerPreference::None
+        .powerPreference = PowerPreference::HighPerformance
     });
     if (!adapterResult.isOk()) {
         return EngineResult::err(adapterResult.unwrapError());
@@ -77,7 +77,7 @@ Engine::EngineResult Engine::create() {
         .height = 600,
         .usage = usages,
         .format = formats[0],
-        .presentMode = presentModes[0]
+        .presentMode = renderium::PresentMode::Immediate
     });
     std::printf("Surface configuration succeeded!\n");
 
@@ -129,6 +129,7 @@ void Engine::startLoop() {
             auto config = surface.getConfiguration();
             config.width = dimensions.first;
             config.height = dimensions.second;
+            config.device = &device;
             surface.configure(config);
         }
 

@@ -84,6 +84,12 @@ std::shared_ptr<vk::raii::Semaphore> VulkanSurface::createSemaphore() const {
     return std::make_shared<vk::raii::Semaphore>(std::move(semaphore));
 }
 
+std::optional<vk::raii::Fence> VulkanSurface::createFence() const {
+    auto [result, fence] = device->getDevice().createFence({.flags = vk::FenceCreateFlagBits::eSignaled});
+    if (result != vk::Result::eSuccess) return std::nullopt;
+    return std::move(fence);
+}
+
 std::optional<VulkanError> VulkanSurface::destroySwapChain() const {
     if (!device) return std::nullopt;
     if (const auto result = device->getDevice().waitIdle();
@@ -119,7 +125,7 @@ std::optional<VulkanError> VulkanSurface::createSwapChain(const SurfaceImplConfi
         .compositeAlpha = vk::CompositeAlphaFlagBitsKHR::eOpaque,
         .presentMode = presentMode,
         .clipped = false,
-        .oldSwapchain = nullptr
+        .oldSwapchain = *swapChain
     };
 
     auto [result, swpChn] = vulkanDevice.createSwapchainKHR(swapChainInfo);
@@ -143,12 +149,21 @@ std::optional<VulkanError> VulkanSurface::createSwapChain(const SurfaceImplConfi
     }
 
     maxFramesInFlight = configuration.maxFramesInFlight;
+    frameIndex = imageIndex = 0;
+
     renderFinishedSemaphores.clear();
     renderFinishedSemaphores.reserve(maxFramesInFlight);
+
+    fences.clear();
+    fences.reserve(maxFramesInFlight);
     for (uint32_t i = 0; i < maxFramesInFlight; i++) {
         auto semaphore = createSemaphore();
         if (!semaphore) return VulkanError::FailedToCreateSwapChainSemaphores;
         renderFinishedSemaphores.push_back(std::move(semaphore));
+
+        auto fence = createFence();
+        if (!fence) return VulkanError::FailedToCreateFence;
+        fences.push_back(std::move(*fence));
     }
 
     return std::nullopt;

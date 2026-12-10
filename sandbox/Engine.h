@@ -4,7 +4,7 @@
 
 #pragma once
 #include <memory>
-
+#include <functional>
 #include "Renderium.h"
 
 using namespace renderium;
