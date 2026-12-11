@@ -128,8 +128,8 @@ private:
         void freeBuffer(uint32_t poolIndex, uint32_t nodeIndex, uint32_t memoryType);
         void freeTexture(uint32_t poolIndex, uint32_t nodeIndex, uint32_t memoryType);
 
-        [[nodiscard]] const vk::raii::DeviceMemory* getTextureMemory(uint32_t poolIdx, uint32_t nodeIdx, uint32_t memoryType);
-        [[nodiscard]] const vk::raii::DeviceMemory* getBufferMemory(uint32_t poolIdx, uint32_t nodeIdx, uint32_t memoryType);
+        [[nodiscard]] const vk::raii::DeviceMemory* getTextureMemory(uint32_t poolIdx, uint32_t memoryType);
+        [[nodiscard]] const vk::raii::DeviceMemory* getBufferMemory(uint32_t poolIdx, uint32_t memoryType);
 
         static constexpr uint64_t DEFAULT_SIZE = 1<<24;
     private:
@@ -140,12 +140,11 @@ private:
 
 
         struct Heap {
-            // first uint for poolIdx, second for nodeIdx
-            std::unordered_map<std::pair<uint32_t, uint32_t>, vk::raii::DeviceMemory, PairHash> memory;
+            // first one for the pool index
+            std::unordered_map<uint32_t, vk::raii::DeviceMemory> memory;
             TLSF tlsf;
         };
-        [[nodiscard]] static const vk::raii::DeviceMemory* getDeviceMemory(
-            const Heap& heap, uint32_t poolIdx, uint32_t nodeIdx);
+        [[nodiscard]] static const vk::raii::DeviceMemory* getDeviceMemory(const Heap& heap, uint32_t poolIdx);
 
         MemoryAllocation allocate(Heap& heap, uint32_t alignment, uint64_t size, uint32_t memoryType) const;
 
@@ -165,15 +164,15 @@ public:
 private:
     class CommandPoolManager { // pools are not multithreaded
     public:
-        explicit CommandPoolManager(VulkanDevice& device);
-        CommandPoolManager(CommandPoolManager&& commandPoolManager, VulkanDevice& device);
+        explicit CommandPoolManager();
+        CommandPoolManager(CommandPoolManager&& other) noexcept;
 
         using CommandBufferResult = renderium::Result<std::unique_ptr<VulkanCommandBuffer>, VulkanError>;
-        CommandBufferResult obtainCommandBuffer();
+        CommandBufferResult obtainCommandBuffer(VulkanDevice& device);
         void releaseCommandBuffer(uint32_t handle);
     private:
         using CommandPoolResult = renderium::Result<std::unique_ptr<VulkanCommandPool>, VulkanError>;
-        [[nodiscard]] CommandPoolResult createCommandPool() const;
+        [[nodiscard]] static CommandPoolResult createCommandPool(VulkanDevice& device);
 
         struct CommandPoolEntry {
             std::unique_ptr<VulkanCommandPool> commandPool;
@@ -186,8 +185,6 @@ private:
             [[nodiscard]] std::optional<VulkanError> reset(uint64_t currentCompletedTimelineIndex);
         };
         std::vector<CommandPoolEntry>  commandPools;
-
-        std::weak_ptr<VulkanDevice> weakDevice;
         std::mutex lock;
     };
     CommandPoolManager commandPoolManager;
@@ -198,7 +195,7 @@ private:
         const uint32_t familyQueueIndex)
         : instance(std::move(instance)), physicalDevice(std::move(physicalDevice)),
         queueFamilyIndex(familyQueueIndex), device(std::move(device)),
-        timeline(std::move(timeline)), memoryManager(*(this->physicalDevice), *(this->device)), commandPoolManager(*this) {}
+        timeline(std::move(timeline)), memoryManager(*(this->physicalDevice), *(this->device)) {}
 
     friend class VulkanQueue;
 };

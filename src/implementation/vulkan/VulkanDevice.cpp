@@ -70,8 +70,9 @@ VulkanDevice::VulkanDeviceResult VulkanDevice::createDevice(const vk::raii::Phys
 VulkanDevice::VulkanDevice(VulkanDevice&& other) noexcept
     : instance(std::move(other.instance)), physicalDevice(std::move(other.physicalDevice)),
       queueFamilyIndex(other.queueFamilyIndex),
-      device(std::move(other.device)), memoryManager(std::move(other.memoryManager),
-      *physicalDevice, *device), commandPoolManager(std::move(other.commandPoolManager), *this) {}
+      device(std::move(other.device)), timeline(std::move(other.timeline)),
+      memoryManager(std::move(other.memoryManager),
+      *physicalDevice, *device), commandPoolManager(std::move(other.commandPoolManager)) {}
 
 VulkanDevice::DeviceResult VulkanDevice::create(std::shared_ptr<VulkanInstance> instance,
         std::shared_ptr<vk::raii::PhysicalDevice> physicalDevice,
@@ -125,14 +126,14 @@ VulkanDevice::BufferResult VulkanDevice::createBuffer(const renderium::BufferDes
     // a better optimization would be mapped write(visible and coherent) and map read(visible and cached)
     const vk::MemoryPropertyFlags memoryProperties =
         (utils::any(descriptor.usage & (renderium::BufferUsages::MapRead | renderium::BufferUsages::MapWrite))) ?
-        vk::MemoryPropertyFlagBits::eHostVisible & vk::MemoryPropertyFlagBits::eHostCoherent // true
+        vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent // true
         : vk::MemoryPropertyFlagBits::eDeviceLocal; // false
 
 
     // device memory for the image
     const auto allocation = memoryManager.bufferAllocation(alignment, size, memoryTypeBits, memoryProperties);
     if (!allocation.valid) {
-        BufferResult::err(allocation.error);
+        return BufferResult::err(allocation.error);
     }
 
     return BufferResult::ok(VulkanBuffer(shared_from_this(),
@@ -174,7 +175,7 @@ VulkanDevice::TextureResult VulkanDevice::createTexture(const renderium::Texture
     }
 
     const vk::raii::DeviceMemory* memory =
-        memoryManager.getTextureMemory(allocation.poolIndex, allocation.nodeIndex, allocation.memoryType);
+        memoryManager.getTextureMemory(allocation.poolIndex, allocation.memoryType);
     if (memory == nullptr) {
         return TextureResult::err(VulkanError::UnhandledException);
     }
@@ -257,14 +258,12 @@ void VulkanDevice::MemoryManager::freeTexture(const uint32_t poolIndex, const ui
     textureHeaps[memoryType].tlsf.free(poolIndex, nodeIndex);
 }
 
-const vk::raii::DeviceMemory * VulkanDevice::MemoryManager::getTextureMemory(const uint32_t poolIdx, const uint32_t nodeIdx,
-    const uint32_t memoryType) {
-    return getDeviceMemory(bufferHeaps[memoryType], poolIdx, nodeIdx);
+const vk::raii::DeviceMemory * VulkanDevice::MemoryManager::getTextureMemory(const uint32_t poolIdx, const uint32_t memoryType) {
+    return getDeviceMemory(textureHeaps[memoryType], poolIdx);
 }
 
-const vk::raii::DeviceMemory * VulkanDevice::MemoryManager::getBufferMemory(const uint32_t poolIdx, const uint32_t nodeIdx,
-    const uint32_t memoryType) {
-    return getDeviceMemory(textureHeaps[memoryType], poolIdx, nodeIdx);
+const vk::raii::DeviceMemory * VulkanDevice::MemoryManager::getBufferMemory(const uint32_t poolIdx, const uint32_t memoryType) {
+    return getDeviceMemory(bufferHeaps[memoryType], poolIdx);
 }
 
 std::optional<uint32_t> VulkanDevice::MemoryManager::findMemoryType(const uint32_t typeFilter,
@@ -323,8 +322,7 @@ MemoryAllocation VulkanDevice::MemoryManager::allocate(Heap &heap, const uint32_
         const TLSFAllocation fitAllocation = tlsf.allocate(poolIdx, alignment, size);
         if (!fitAllocation.valid) return {}; // this would normally not happen
 
-        memory.insert_or_assign(
-            {poolIdx, fitAllocation.nodeIndex}, std::move(allocationResult.unwrap()));
+        memory.insert_or_assign(poolIdx, std::move(allocationResult.unwrap()));
 
         return {poolIdx, fitAllocation.nodeIndex, memoryType, true,
             fitAllocation.offset};
@@ -334,35 +332,34 @@ MemoryAllocation VulkanDevice::MemoryManager::allocate(Heap &heap, const uint32_
         allocation.offset};
 }
 
-const vk::raii::DeviceMemory * VulkanDevice::MemoryManager::getDeviceMemory(const Heap &heap, uint32_t poolIdx,
-    uint32_t nodeIdx) {
-    if (!heap.memory.contains({poolIdx, nodeIdx})) return nullptr;
-    return &heap.memory.at({poolIdx, nodeIdx});
+const vk::raii::DeviceMemory * VulkanDevice::MemoryManager::getDeviceMemory(const Heap &heap, uint32_t poolIdx) {
+    if (!heap.memory.contains(poolIdx)) return nullptr;
+    return &heap.memory.at(poolIdx);
 }
 
 VulkanDevice::CommandBufferResult VulkanDevice::createCommandBuffer() {
-    return commandPoolManager.obtainCommandBuffer();
+    return commandPoolManager.obtainCommandBuffer(*this);
 }
 
 void VulkanDevice::releaseCommandBuffer(const uint32_t handle) {
     commandPoolManager.releaseCommandBuffer(handle);
 }
 
-VulkanDevice::CommandPoolManager::CommandPoolManager(VulkanDevice &device) :
+VulkanDevice::CommandPoolManager::CommandPoolManager() :
     commandPools(std::vector<CommandPoolEntry>()),
-    weakDevice(device.weak_from_this()), lock(std::mutex()) {}
+    lock(std::mutex()) {}
 
-VulkanDevice::CommandPoolManager::CommandPoolManager(CommandPoolManager &&commandPoolManager,
-                                                     VulkanDevice& device) : commandPools(std::move(commandPoolManager.commandPools)),
-                                                                             weakDevice(device.weak_from_this()), lock(std::mutex()) {}
+VulkanDevice::CommandPoolManager::CommandPoolManager(CommandPoolManager &&other) noexcept : lock(std::mutex()) {
+    std::lock_guard guard(other.lock);
+    commandPools = std::move(other.commandPools);
+}
 
-VulkanDevice::CommandPoolManager::CommandBufferResult VulkanDevice::CommandPoolManager::obtainCommandBuffer() {
-    auto device = weakDevice.lock();
-    if (!device) {
+VulkanDevice::CommandPoolManager::CommandBufferResult
+    VulkanDevice::CommandPoolManager::obtainCommandBuffer(VulkanDevice& device) {
+    if (!device.timeline) {
         return CommandBufferResult::err(VulkanError::FailedToGetValueOfTimelineSemaphore);
     }
-
-    auto getTimelineResult = device->timeline->getValue();
+    auto getTimelineResult = device.timeline->getValue();
     if (!getTimelineResult.isOk()) {
         return CommandBufferResult::err(VulkanError::FailedToGetValueOfTimelineSemaphore);
     }
@@ -393,13 +390,14 @@ VulkanDevice::CommandPoolManager::CommandBufferResult VulkanDevice::CommandPoolM
 
     // No pools found, creating a new one
     if (it == commandPools.end()) {
-        auto result = createCommandPool();
+        auto result = createCommandPool(device);
         if (!result.isOk()) {
             return CommandBufferResult::err(result.unwrapError());
         }
         auto commandPool = std::move(result.unwrap());
         std::shared_ptr<vk::raii::CommandBuffer> commandBuffer = (*commandPool)[0];
 
+        const auto poolIdx = static_cast<uint32_t>(commandPools.size());
         commandPools.push_back({
             .commandPool = std::move(commandPool),
             .lastSubmittedTimelineIndex = 0,
@@ -408,14 +406,14 @@ VulkanDevice::CommandPoolManager::CommandBufferResult VulkanDevice::CommandPoolM
         });
 
         return CommandBufferResult::ok(std::make_unique<VulkanCommandBuffer>(
-            weakDevice, 1, std::move(commandBuffer)));
+            device.weak_from_this(), poolIdx, std::move(commandBuffer)));
     }
 
     // pool found
-
+    const auto poolIdx = static_cast<uint32_t>(std::distance(commandPools.begin(), it));
     auto commandBuffer = it->getAvailableCommandBuffer();
     return CommandBufferResult::ok(std::make_unique<VulkanCommandBuffer>(
-        weakDevice, it->lastIdx, std::move(commandBuffer)));
+        device.weak_from_this(), poolIdx, std::move(commandBuffer)));
 }
 
 void VulkanDevice::CommandPoolManager::releaseCommandBuffer(const uint32_t handle) {
@@ -423,10 +421,9 @@ void VulkanDevice::CommandPoolManager::releaseCommandBuffer(const uint32_t handl
     commandPools[handle].beingUsed = false;
 }
 
-VulkanDevice::CommandPoolManager::CommandPoolResult VulkanDevice::CommandPoolManager::createCommandPool() const {
-    auto device = weakDevice.lock();
-    if (!device) return CommandPoolResult::err(VulkanError::UnhandledException);
-    auto result = VulkanCommandPool::create(weakDevice, device->getQueueFamilyIndex());
+VulkanDevice::CommandPoolManager::CommandPoolResult VulkanDevice::CommandPoolManager::createCommandPool(
+        VulkanDevice& device) {
+    auto result = VulkanCommandPool::create(device.weak_from_this(), device.getQueueFamilyIndex());
     if (!result.isOk()) {
         return CommandPoolResult::err(result.unwrapError());
     }
@@ -434,7 +431,8 @@ VulkanDevice::CommandPoolManager::CommandPoolResult VulkanDevice::CommandPoolMan
 }
 
 std::shared_ptr<vk::raii::CommandBuffer> VulkanDevice::CommandPoolManager::CommandPoolEntry::getAvailableCommandBuffer() {
-    return (*commandPool)[++lastIdx];
+    beingUsed = true;
+    return (*commandPool)[lastIdx++];
 }
 
 std::optional<VulkanError> VulkanDevice::CommandPoolManager::CommandPoolEntry::reset(

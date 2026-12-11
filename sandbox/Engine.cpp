@@ -77,7 +77,7 @@ Engine::EngineResult Engine::create() {
         .height = 600,
         .usage = usages,
         .format = formats[0],
-        .presentMode = renderium::PresentMode::Immediate
+        .presentMode = renderium::PresentMode::Mailbox
     });
     std::printf("Surface configuration succeeded!\n");
 

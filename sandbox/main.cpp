@@ -21,6 +21,7 @@ void printUInt8Vector(const std::vector<uint8_t>& text) {
     std::cout << std::dec << std::endl;
 }
 
+#define DEBUG false
 
 
 using namespace renderium;
@@ -28,10 +29,10 @@ using namespace renderium;
 int main() {
     int frameCount = 0;
     const Engine::LoopFunction loop = [&] (Engine& engine) {
-        std::printf("Frame: %i\n", frameCount++);
+        if constexpr (DEBUG) std::printf("Frame: %i\n", frameCount++);
         const auto [surfaceTexture] = engine.getSurface().getCurrentTexture();
         const auto surfaceView = surfaceTexture.createView(TextureViewDescriptor{});
-        // std::printf("Received surface tex successful!\n");
+        if constexpr (DEBUG)  std::printf("Received surface tex successful!\n");
 
         RenderPassColorAttachment colorAttachment{
             .textureView = surfaceView,
@@ -44,10 +45,10 @@ int main() {
         engine.getDevice().pushErrorScope(ErrorFilter::Internal);
         const auto commandEncoder = engine.getDevice().createCommandEncoder();
         if (auto error = engine.getDevice().popErrorScope().get()) {
-            // std::printf("%s\n",error.value().message.c_str());
+            std::printf("%s\n",error.value().message.c_str());
         }
 
-        // std::printf("Command encoder created successfully!\n");
+        if constexpr (DEBUG) std::printf("Command encoder created successfully!\n");
 
         // render pass
         const auto renderPass = commandEncoder.beginRenderPass({
@@ -60,19 +61,19 @@ int main() {
 
         renderPass.end();
 
-        // std::printf("Render pass ended.\n");
+        if constexpr (DEBUG) std::printf("Render pass ended.\n");
 
         const auto commandBuffer = commandEncoder.finish();
 
-        // std::printf("Command buffer successfully packed!\n");
+        if constexpr (DEBUG) std::printf("Command buffer successfully packed!\n");
 
         engine.getDevice().queue().submit(commandBuffer);
 
-        // std::printf("Command buffer submitted for translation and execution.\n");
+        if constexpr (DEBUG) std::printf("Command buffer submitted for translation and execution.\n");
 
         engine.getSurface().present();
 
-        // std::printf("Presentation successful!");
+        if constexpr (DEBUG) std::printf("Presentation successful!");
     };
 
 
@@ -81,6 +82,7 @@ int main() {
     auto engine = engineResult.unwrap();
     std::printf("Engine creation successful!\n");
     engine->setLoopFunction(loop); // will crash when set
+    std::printf("Loop func set.\n");
     engine->startLoop();
 
     return 0;

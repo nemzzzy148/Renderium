@@ -21,7 +21,6 @@ std::shared_ptr<IPassImpl> CommandEncoderImpl<Api>::beginRenderPass(
 template<typename Api>
 std::unique_ptr<renderium::CommandBuffer::Impl> CommandEncoderImpl<Api>::finish(
     const renderium::CommandBufferDescriptor &descriptor) {
-    std::putchar('a');
     if (hasFinished) return nullptr;
     hasFinished = true;
 
@@ -39,7 +38,6 @@ CommandCollection CommandEncoderImpl<Api>::generateCommandCollection() {
     collection.data.reserve((sizeof(void *) + sizeof(Transformation<renderium::TextureUsages>) * 2) * passes.size());
 
     while (!passes.empty()) {
-        std::putchar('a');
         std::shared_ptr<IPassImpl> pass = std::move(passes.front());
         passes.pop();
 
