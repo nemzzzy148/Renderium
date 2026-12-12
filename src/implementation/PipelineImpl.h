@@ -24,6 +24,12 @@ public:
     RenderPipelineResource(std::shared_ptr<DeviceState<Api>> deviceState, const resource::ResourceId id)
         : id(id), deviceState(std::move(deviceState)) {}
 
+    RenderPipelineResource(const RenderPipelineResource& other) : id(other.id), deviceState(other.deviceState) {
+        deviceState->renderPipelines.addRef(id);
+    }
+    RenderPipelineResource(RenderPipelineResource&& other)  noexcept :
+        id(other.id), deviceState(std::move(deviceState)) {}
+
     ~RenderPipelineResource() override {
         deviceState->renderPipelines.removeRef(id.handle, id.version);
     }

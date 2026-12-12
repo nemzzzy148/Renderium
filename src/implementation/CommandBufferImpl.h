@@ -10,15 +10,13 @@
 #include "DeviceState.h"
 
 namespace rhi {
+template<typename Api>
+class QueueImpl;
 
 template<typename Api>
 class CommandBufferImpl : public renderium::CommandBuffer::Impl {
 public:
     using CommandBuffer = Api::CommandBuffer;
-
-    void begin();
-    Api::CommandBuffer& getNativeCommandBuffer();
-    void end();
 private:
     explicit CommandBufferImpl(std::shared_ptr<DeviceState<Api>> deviceState,
         std::unique_ptr<CommandBuffer> commandBuffer, CommandCollection collection)
@@ -30,6 +28,7 @@ private:
 
     CommandCollection collection;
     friend class CommandEncoderImpl<Api>;
+    friend class QueueImpl<Api>;
 };
 
 }

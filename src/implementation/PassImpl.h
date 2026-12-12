@@ -7,9 +7,12 @@
 
 #include "DeviceState.h"
 #include "Pass.h"
+#include "PipelineImpl.h"
 #include "../track/ScopeTracker.h"
 
 namespace rhi {
+
+// commands
 
 enum class CommandType {
     SetPipeline,
@@ -32,13 +35,14 @@ enum class PassType {
     Compute
 };
 
+// pass
 
 struct IPassImpl {
     virtual ~IPassImpl() = default;
     PassType type;
     explicit IPassImpl(const PassType type) : type(type) {}
 
-    virtual void setPipeline(const renderium::detail::Resource& pipeline) = 0;
+    virtual void setPipeline(std::shared_ptr<renderium::detail::Resource> pipeline) = 0;
     virtual void draw(uint32_t vertexCount, uint32_t instanceCount, uint32_t firstVertex,
         uint32_t firstInstance) = 0;
 
@@ -48,11 +52,13 @@ struct IPassImpl {
 template<PassType Type, typename Api>
 class PassImpl;
 
+// render pass
+
 template<typename Api>
 class PassImpl<PassType::Render, Api> : public IPassImpl {
 public:
     void begin(const renderium::RenderPassDescriptor& descriptor);
-    void setPipeline(const renderium::detail::Resource& pipeline) override;
+    void setPipeline(std::shared_ptr<renderium::detail::Resource> pipeline) override;
     void draw(uint32_t vertexCount, uint32_t instanceCount, uint32_t firstVertex, uint32_t firstInstance) override;
     void end() override;
 private:
@@ -60,6 +66,7 @@ private:
         : IPassImpl(PassType::Render), weakDeviceState(std::move(weakDeviceState)) {}
     std::vector<std::byte> data;
 
+    std::shared_ptr<RenderPipelineResource<Api>> pipeline = nullptr;
     track::ScopeTracker<renderium::TextureUsages> textureScope;
     track::ScopeTracker<renderium::BufferUsages> bufferScope;
 
@@ -72,6 +79,7 @@ private:
     std::weak_ptr<DeviceState<Api>> weakDeviceState;
 
     friend class CommandEncoderImpl<Api>;
+    friend class QueueImpl<Api>;
 };
 
 }

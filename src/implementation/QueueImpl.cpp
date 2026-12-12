@@ -5,6 +5,8 @@
 #include "QueueImpl.h"
 
 #include "API.h"
+#include "CommandTranslation.h"
+#include "PassImpl.h"
 #include "vulkan/VulkanDevice.h"
 
 namespace rhi {
@@ -23,6 +25,12 @@ template<typename Api>
 void QueueImpl<Api>::submit(const std::vector<std::reference_wrapper<const renderium::CommandBuffer>>& commandBuffers) {
     completedTimeline.set(devicePoll());
     incrementTimeline();
+
+    for (auto& commandBuffer : commandBuffers) {
+        const auto& bufferImpl = static_cast<const CommandBufferImpl<Api>&>(*commandBuffer.get().impl);
+        addRenderPipelineDependencies(bufferImpl);
+        CommandTranslation<Api>(bufferImpl);
+    }
 }
 
 template<typename Api>
@@ -38,6 +46,21 @@ void QueueImpl<Api>::trackTextures(const std::vector<resource::ResourceId> &ids)
 template<typename Api>
 void QueueImpl<Api>::trackRenderPipelines(const std::vector<resource::ResourceId> &ids) {
     renderPipelineTracker.addDependencies(ids, submitTimeline.get());
+}
+
+template<typename Api>
+void QueueImpl<Api>::addRenderPipelineDependencies(const CommandBufferImpl<Api> &commandBuffer) {
+    auto collection = commandBuffer.collection;
+    uint32_t currentTimeline = submitTimeline.get();
+    for (const CommandOffset& command : collection.commandUnits) {
+        if (command.first == CommandUnitType::RenderPass) {
+            auto* passPtr = collection.template getObject<std::shared_ptr<IPassImpl>>(command.second);
+            if (passPtr == nullptr) continue;
+            const auto& pass = static_cast<const PassImpl<PassType::Render, Api>&>(**passPtr);
+            renderPipelineTracker.addDependency(pass.pipeline->getId(), currentTimeline);
+            auto tr = CommandTranslation<Api>(commandB);
+        }
+    }
 }
 
 template<typename Api>

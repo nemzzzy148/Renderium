@@ -26,9 +26,16 @@ enum class CommandUnitType {
     ComputePass
 };
 
+using CommandOffset = std::pair<CommandUnitType, uint32_t>; // A command that is stored in a heap
 struct CommandCollection {
-    std::vector<std::pair<CommandUnitType, uint32_t>> commandUnits;
+    std::vector<CommandOffset> commandUnits;
     std::vector<std::byte> data;
+
+    template<typename T>
+    T* getObject(const uint32_t offset) {
+        if (offset >= data.size()) return nullptr;
+        return std::launder(reinterpret_cast<T*>(data.data() + offset));
+    }
 };
 
 template<typename Api>

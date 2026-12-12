@@ -26,6 +26,7 @@ public:
     void trackBuffers(const std::vector<resource::ResourceId>& ids);
     void trackTextures(const std::vector<resource::ResourceId>& ids);
     void trackRenderPipelines(const std::vector<resource::ResourceId>& ids);
+    void addRenderPipelineDependencies(const CommandBufferImpl<Api>& commandBuffer);
 private:
     explicit QueueImpl(Queue queue, std::shared_ptr<DeviceState<Api>> deviceState)
         : queue(std::move(queue)), deviceState(std::move(deviceState)) {}

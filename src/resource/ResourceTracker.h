@@ -17,22 +17,16 @@ class ResourceManager;
 class ResourceTracker {
 public:
     void addDependencies(const std::vector<ResourceId>& ids, uint32_t timelineIndex);
+    void reserveAt(uint32_t timelineIndex, uint32_t size);
+    void addDependency(const ResourceId& id, uint32_t timelineIndex);
 
     template<typename T>
     void removeDependencies(ResourceManager<T>& resourceManager, uint32_t currentTimelineIndex);
 private:
     uint32_t timeline = 0;
-    struct TimelineFrame {
-        uint32_t timelineIndex;
-        std::unique_ptr<std::vector<ResourceId>> dependencies;
-
-        bool operator>(const TimelineFrame& frame) const {
-            return timelineIndex > frame.timelineIndex;
-        }
-    };
+    using TimelineFrame = std::unique_ptr<std::vector<ResourceId>>;
     void insertFrame(uint32_t timelineIndex);
-    std::priority_queue<TimelineFrame, std::vector<TimelineFrame>, std::greater<TimelineFrame>> dependencies;
-    std::unordered_set<uint32_t> timelineIndices;
+    std::deque<std::pair<uint32_t, TimelineFrame>> dependencies;
 };
 
 }

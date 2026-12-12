@@ -13,7 +13,7 @@ RenderPass::~RenderPass() { end(); }
 
 void RenderPass::setPipeline(const RenderPipeline &pipeline) const {
     if (!impl) return;
-    impl->setPipeline(*pipeline.resource);
+    impl->setPipeline(pipeline.resource);
 }
 
 void RenderPass::draw(const uint32_t vertexCount, const uint32_t instanceCount, const uint32_t firstVertex,

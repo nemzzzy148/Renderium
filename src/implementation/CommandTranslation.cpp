@@ -10,12 +10,15 @@
 namespace rhi {
 
 template<typename Api>
-std::optional<renderium::RequestError> CommandTranslation<Api>::translateCommands(CommandBufferImpl<Api> &commandBuffer) {
+void CommandTranslation<Api>::translateCommands(CommandBufferImpl<Api> &commandBuffer) {
+    auto process = Process(*commandBuffer.deviceState);
     auto& data = commandBuffer.collection.data;
 
-    commandBuffer.begin();
+    begin(commandBuffer, process);
+
     for (auto& command : commandBuffer.collection.commandUnits) {
         switch (command.first) {
+            // transformations
             case CommandUnitType::TextureTransformation: {
                 auto& transformation =
                     dataToObject<Transformation<renderium::TextureUsages>>(data, command.second);
@@ -25,6 +28,8 @@ std::optional<renderium::RequestError> CommandTranslation<Api>::translateCommand
             case CommandUnitType::BufferTransformation: {
                 break;
             }
+
+            // render pass
             case CommandUnitType::ComputePass: {
                 break;
             }
@@ -36,9 +41,22 @@ std::optional<renderium::RequestError> CommandTranslation<Api>::translateCommand
             default: break; // gift for compiler
         }
     }
-    commandBuffer.end();
 
-    return std::nullopt;
+    commandBuffer.end(commandBuffer, process);
+}
+
+template<typename Api>
+void CommandTranslation<Api>::begin(CommandBuffer &commandBuffer, Process &process) {
+    auto result = commandBuffer.begin();
+    if (result.has_value()) {
+        process.report(Api::toError(*result));
+    }
+}
+
+template<typename Api>
+void CommandTranslation<Api>::transformTexture(CommandBuffer &commandBuffer,
+    Transformation<renderium::TextureUsages> &transformation, Process &process) {
+
 }
 
 template<typename Api>
@@ -73,12 +91,6 @@ void CommandTranslation<Api>::translateRenderPass(CommandBufferImpl<Api> &comman
 
         renderPass.commands.pop();
     }
-}
-
-template<typename Api>
-template<typename T>
-T& CommandTranslation<Api>::dataToObject(const std::vector<std::byte> &data, const uint32_t offset) {
-    return *new(&data[offset])T{};
 }
 
 }

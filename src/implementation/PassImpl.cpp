@@ -28,21 +28,22 @@ void PassImpl<PassType::Render, Api>::begin(const renderium::RenderPassDescripto
 }
 
 template<typename Api>
-void PassImpl<PassType::Render, Api>::setPipeline(const renderium::detail::Resource &pipeline) {
+void PassImpl<PassType::Render, Api>::setPipeline(std::shared_ptr<renderium::detail::Resource> pipeline) {
     if (hasEnded) return;
     auto device = weakDeviceState.lock();
     if (!device) return;
 
-    const auto& pipelineResource = static_cast<const RenderPipelineResource<Api>&>(pipeline);
-    if (&*device != &pipelineResource.getDeviceState()) return; // not the same device
+    this->pipeline =
+        std::dynamic_pointer_cast<RenderPipelineResource<Api>>(std::move(pipeline));
+    if (&*device != &this->pipeline->getDeviceState()) return; // not the same device
 
     auto& [id] = insertCommand<SetPipelineCommand>(CommandType::SetPipeline);
-    id = pipelineResource.getId();
+    id = this->pipeline->getId();
 }
 
 template<typename Api>
-void PassImpl<PassType::Render, Api>::draw(uint32_t vertexCount, uint32_t instanceCount, uint32_t firstVertex,
-    uint32_t firstInstance) {
+void PassImpl<PassType::Render, Api>::draw(const uint32_t vertexCount, const uint32_t instanceCount,
+        const uint32_t firstVertex, const uint32_t firstInstance) {
     if (hasEnded) return;
     auto& command = insertCommand<DrawCommand>(CommandType::Draw);
     command.vertexCount = vertexCount;

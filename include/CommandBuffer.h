@@ -11,6 +11,8 @@ template<typename Api>
 class CommandBufferImpl;
 template<typename Api>
 class CommandEncoderImpl;
+template<typename Api>
+class QueueImpl;
 }
 
 namespace renderium {
@@ -32,6 +34,8 @@ class CommandBuffer {
     friend class rhi::CommandBufferImpl;
     template<typename Api>
     friend class rhi::CommandEncoderImpl;
+    template<typename Api>
+    friend class rhi::QueueImpl;
 };
 
 }

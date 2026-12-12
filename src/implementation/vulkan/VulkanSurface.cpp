@@ -17,6 +17,11 @@
 
 namespace rhi::vulkan {
 
+SynchronizationContext VulkanSurface::getCurrentSynchronization() const {
+    return {presentCompleteSemaphores[frameIndex],
+        renderFinishedSemaphores[imageIndex]};
+}
+
 VulkanSurface::SurfaceResult VulkanSurface::create(const VulkanInstance& instance, const renderium::Window &window) {
     auto surfaceResult = createSurface<VulkanApi>(instance, window);
     if (!surfaceResult.isOk()) {
@@ -61,7 +66,7 @@ renderium::SurfaceCapabilities VulkanSurface::getCapabilities(const VulkanDevice
     return {usages, std::move(formats), std::move(presentModes)};
 }
 
-VulkanSurface::TextureResult VulkanSurface::getCurrentTexture() {
+VulkanSurface::TextureResult VulkanSurface::getCurrentTexture() const {
     auto [imageResult, imgIndx] =
         swapChain.acquireNextImage(UINT64_MAX, nullptr, nullptr);
 
@@ -72,8 +77,8 @@ VulkanSurface::TextureResult VulkanSurface::getCurrentTexture() {
         return TextureResult::err(VulkanError::UnhandledException);
     }
 
-    return TextureResult::ok(VulkanTexture(device, nullptr,
-            MemoryAllocation(0, 0, 0, 0, 0), images[imgIndx]));
+    return TextureResult::ok(VulkanTexture(device, images[imgIndx],
+        std::make_unique<SynchronizationContext>(getCurrentSynchronization())));
 }
 
 std::shared_ptr<vk::raii::Semaphore> VulkanSurface::createSemaphore() const {
@@ -181,30 +186,28 @@ std::optional<VulkanError> VulkanSurface::configure(const SurfaceImplConfigurati
     return createSwapChain(configuration);
 }
 
-VulkanSurface::ContextResult VulkanSurface::begin() {
+std::optional<VulkanError> VulkanSurface::begin() {
     const auto fenceResult = device->getDevice().waitForFences(*fences[frameIndex], vk::True, UINT64_MAX);
     if (fenceResult != vk::Result::eSuccess) {
-        return ContextResult::err(VulkanError::FailedToWaitForFence);
+        return VulkanError::FailedToWaitForFence;
     }
 
     auto [imageResult, i] = swapChain.acquireNextImage(UINT64_MAX,
         *presentCompleteSemaphores[imageIndex], nullptr);
 
     if (imageResult == vk::Result::eErrorOutOfDateKHR) {
-        return ContextResult::err(VulkanError::SwapChainOutOfDate);
+        return VulkanError::SwapChainOutOfDate;
     }
     if (imageResult != vk::Result::eSuccess) { // could not get next image index to render to
-        return ContextResult::err(VulkanError::FailedToAcquireNextSwapChainImage);
+        return VulkanError::FailedToAcquireNextSwapChainImage;
     }
 
     imageIndex = i;
     if (device->getDevice().resetFences(*fences[frameIndex]) != vk::Result::eSuccess) {
-        return ContextResult::err(VulkanError::FailedToResetFence);
+        return VulkanError::FailedToResetFence;
     }
 
-    return ContextResult::ok({.image = images[imageIndex],
-        .presentCompleteSemaphore = presentCompleteSemaphores[imageIndex],
-        .renderFinishedSemaphore = renderFinishedSemaphores[frameIndex]});
+    return std::nullopt;
 }
 
 std::optional<VulkanError> VulkanSurface::present(const VulkanQueue &queue) {

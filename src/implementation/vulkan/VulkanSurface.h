@@ -6,7 +6,6 @@
 #include <vector>
 #include <vulkan/vulkan_raii.hpp>
 
-#include "Resource.h"
 #include "Result.h"
 
 namespace renderium {
@@ -31,13 +30,13 @@ class VulkanDevice;
 enum class VulkanError;
 class VulkanInstance;
 
-struct SwapchainContext {
-    vk::Image image = nullptr;
-    std::shared_ptr<vk::raii::Semaphore> presentCompleteSemaphore = nullptr;
-    std::shared_ptr<vk::raii::Semaphore> renderFinishedSemaphore = nullptr;
+struct SynchronizationContext {
+    std::shared_ptr<vk::raii::Semaphore> presentCompleteSemaphore;
+    std::shared_ptr<vk::raii::Semaphore> renderFinishedSemaphore;
 };
 
 class VulkanSurface {
+    [[nodiscard]] SynchronizationContext getCurrentSynchronization() const;
 public:
     using SurfaceResult = renderium::Result<VulkanSurface, VulkanError>;
     static SurfaceResult create(const VulkanInstance& instance, const renderium::Window& window);
@@ -45,7 +44,7 @@ public:
     [[nodiscard]] renderium::SurfaceCapabilities getCapabilities(const VulkanDevice& vulkanDevice) const;
 
     using TextureResult = renderium::Result<VulkanTexture, VulkanError>;
-    [[nodiscard]] TextureResult getCurrentTexture();
+    [[nodiscard]] TextureResult getCurrentTexture() const;
 private:
     [[nodiscard]] std::shared_ptr<vk::raii::Semaphore> createSemaphore() const; // return nullptr == fail
     [[nodiscard]] std::optional<vk::raii::Fence> createFence() const;
@@ -54,10 +53,7 @@ private:
 public:
     std::optional<VulkanError> configure(const SurfaceImplConfiguration<VulkanApi>& configuration);
 
-private:
-    using ContextResult = renderium::Result<SwapchainContext, VulkanError>;
-    ContextResult begin();
-public:
+    std::optional<VulkanError> begin();
     std::optional<VulkanError> present(const VulkanQueue& queue);
 private:
     explicit VulkanSurface(vk::raii::SurfaceKHR surface) : surface(std::move(surface)) {}

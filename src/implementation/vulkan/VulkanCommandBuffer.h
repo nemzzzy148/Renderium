@@ -6,6 +6,7 @@
 #include <vulkan/vulkan_raii.hpp>
 
 #include "Result.h"
+#include "../CommandEncoderImpl.h"
 
 namespace rhi::vulkan {
 class VulkanDevice;
@@ -43,9 +44,12 @@ private:
 
 class VulkanCommandBuffer {
 public:
-    void begin();
+    std::optional<VulkanError> begin();
+    std::optional<VulkanError> transfromTexture(Transformation<renderium::TextureUsages>& transformation);
+    std::optional<VulkanError> beginRenderPass();
 
-    void end();
+    std::optional<VulkanError> endRenderPass();
+    std::optional<VulkanError> end();
 
     ~VulkanCommandBuffer();
     explicit VulkanCommandBuffer(std::weak_ptr<VulkanDevice> weakDevice, const uint32_t handle,
@@ -57,6 +61,9 @@ private:
     std::weak_ptr<VulkanDevice> weakDevice;
     uint32_t handle;
     std::shared_ptr<vk::raii::CommandBuffer> commandBuffer;
+
+    bool began = false;
+    bool beganPass = false;
 
     friend class VulkanDevice;
 

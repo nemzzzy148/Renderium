@@ -81,9 +81,37 @@ std::optional<VulkanError> VulkanCommandPool::reset() const {
     return std::nullopt;
 }
 
-void VulkanCommandBuffer::begin() {
+std::optional<VulkanError> VulkanCommandBuffer::begin() {
+    if (began || beganPass) return std::nullopt;
+    if (commandBuffer->begin({}) != vk::Result::eSuccess) {
+        return VulkanError::FailedToBeginCommandBuffer;
+    }
+    began = true;
+    return std::nullopt;
 }
-void VulkanCommandBuffer::end() {
+
+std::optional<VulkanError> VulkanCommandBuffer::transfromTexture(
+    Transformation<renderium::TextureUsages> &transformation) {
+    vk::ImageMemoryBarrier2 barrier{
+        .srcStageMask = vk::PipelineStageFlagBits2::eColorAttachmentOutput,
+        .srcAccessMask = {},
+        .dstStageMask = vk::PipelineStageFlagBits2::eColorAttachmentOutput,
+        .dstAccessMask = vk::AccessFlagBits2::eColorAttachmentWrite,
+        .oldLayout = VulkanCo
+    }
+}
+
+std::optional<VulkanError> VulkanCommandBuffer::beginRenderPass() {
+    if (beganPass) return std::nullopt;
+    if (commandBuffer->beginRender)
+}
+
+std::optional<VulkanError> VulkanCommandBuffer::end() {
+    if (!began || beganPass || commandBuffer->end() != vk::Result::eSuccess) {
+        return VulkanError::FailedToEndCommandBuffer;
+    }
+    began = false;
+    return std::nullopt;
 }
 
 VulkanCommandBuffer::~VulkanCommandBuffer() {
